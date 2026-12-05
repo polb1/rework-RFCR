@@ -33,6 +33,7 @@ export function mergeStandings(liveRows, localRows) {
     return {
       ...live,
       team: localName,
+      isSelf: localName === 'Reus FC Reddis',
       badge: local.badge || null,
     };
   });

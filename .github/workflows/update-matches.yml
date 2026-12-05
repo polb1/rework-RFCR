@@ -32,10 +32,10 @@ jobs:
 
       - name: Commit if changed
         run: |
-          if [[ -n "$(git status --porcelain src/data/matches.json)" ]]; then
+          if [[ -n "$(git status --porcelain src/data/matches.json src/data/standings.json)" ]]; then
             git config user.name "rfcr-bot"
             git config user.email "bot@reusfcreddis"
-            git add src/data/matches.json
+            git add src/data/matches.json src/data/standings.json
             git commit -m "chore(data): actualització automàtica calendari RFEF"
             git push
           else

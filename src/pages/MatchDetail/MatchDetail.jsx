@@ -1,6 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
 import matches from '../../data/matches.json';
-import club from '../../data/club.json';
 import Badge from '../../components/ui/Badge/Badge.jsx';
 import Button from '../../components/ui/Button/Button.jsx';
 import Seo from '../../components/ui/Seo/Seo.jsx';
@@ -61,11 +60,13 @@ export default function MatchDetail() {
     } : {}),
   };
 
+  const round = match.round ?? `Jornada ${match.matchday}`;
+
   return (
     <>
       <Seo
-        title={`${match.home.shortName} vs ${match.away.shortName} · Jornada ${match.matchday}`}
-        description={`${club.competition} · Jornada ${match.matchday} · ${match.home.name} contra ${match.away.name} al ${match.venue}.`}
+        title={`${match.home.shortName} vs ${match.away.shortName} · ${round}`}
+        description={`${match.competition} · ${round} · ${match.home.name} contra ${match.away.name} al ${match.venue}.`}
         jsonLd={jsonLd}
       />
 
@@ -77,12 +78,12 @@ export default function MatchDetail() {
               <span aria-hidden="true"> / </span>
               <Link to="/calendari">Calendari</Link>
               <span aria-hidden="true"> / </span>
-              <span>Jornada {match.matchday}</span>
+              <span>{round}</span>
             </nav>
 
             <header className={styles.head}>
               <Badge variant="primary">{match.competition}</Badge>
-              <Badge variant="dark">Jornada {match.matchday}</Badge>
+              <Badge variant="dark">{round}</Badge>
               <Badge variant="accent">{match.isHome ? 'A casa' : 'A fora'}</Badge>
               {played && outcome && <Badge variant={outcome}>{outcomeLabel}</Badge>}
               {!played && <LiveBadge date={match.date} />}
@@ -107,6 +108,7 @@ export default function MatchDetail() {
               <TeamSide team={match.away} />
             </div>
 
+            {match.note && <p className={styles.meta}>{match.note}</p>}
             <p className={styles.meta}>
               📅 {formatDateLong(match.date)}
             </p>
@@ -134,7 +136,7 @@ export default function MatchDetail() {
                     <span>{m.home.shortName}</span>
                     <strong>{m.homeScore} – {m.awayScore}</strong>
                     <span>{m.away.shortName}</span>
-                    <em>J{m.matchday}</em>
+                    <em>{m.round ?? `J${m.matchday}`}</em>
                   </Link>
                 </li>
               ))}

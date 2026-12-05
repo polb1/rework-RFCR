@@ -16,7 +16,7 @@ export default function MatchCard({ match }) {
     <article className={styles.card}>
       <Link to={`/partit/${match.id}`} className={styles.cardLink} aria-label={`Detall del partit ${match.home.name} vs ${match.away.name}`} />
       <div className={styles.head}>
-        <span className={styles.matchday}>J{match.matchday}</span>
+        <span className={styles.matchday}>{match.round ?? `J${match.matchday}`}</span>
         <span className={styles.date}>{formatDateShort(match.date)}</span>
         {played && outcome && <Badge variant={outcome}>{OUTCOME_LABEL[outcome]}</Badge>}
       </div>

@@ -46,3 +46,13 @@
 .form { margin-bottom: var(--space-8); }
 .list { display: flex; flex-direction: column; gap: var(--space-3); }
 .empty { color: var(--color-text-muted); font-style: italic; }
+
+.cup {
+  margin-block: var(--space-6, 2rem);
+  padding: var(--card-padding-y, 1.5rem) var(--card-padding-x, 1.5rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg, 12px);
+  background: var(--color-surface);
+}
+.cup h2, .h2 { margin-block: 0 1rem; }
+.cup p { margin-block: 0 1.25rem; color: var(--color-text-muted, inherit); }

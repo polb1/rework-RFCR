@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fetchClasificacion, parseJornada, parseMatches, parseStandings } from '../api/_pnfg.js';
 
 const execFileP = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -35,24 +36,19 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const PNFG = 'https://marcadores.rfef.es/pnfg';
 const HORARIOS_LIST = 'https://rfef.es/es/noticias/labor-federativa/horarios?baseFilters=79393';
 
-const SHORTS = {
-  'CD Arnedo':'ARN','CD Ebro':'EBR','CD Tudelano':'TUD','CE Manresa':'MAN',
-  'CF Calamocha':'CAL','CA Osasuna B':'OSBD','Barça Atlètic':'BAR',
-  'Girona FC B':'GIB','Náxara CD':'NAX','Peña Sport FC':'PEN',
-  'RCD Espanyol B':'ESB','Reus FC Reddis':'RFCR','SD Logroñés':'SDL',
-  'Terrassa FC':'TER','UD Barbastro':'BAR2','UD Logroñés B':'UDL',
-  'UE Olot':'OLO','Utebo FC':'UTE',
-};
-
 const dry = process.argv.includes('--dry');
 
 // ── util ───────────────────────────────────────────────────────────────
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-function decode(s) {
-  return s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+// Desfasament horari de Madrid aquell dia (+01:00 a l'hivern, +02:00 a l'estiu).
+function madridOffset(day) {
+  const noon = new Date(`${day}T12:00:00Z`);
+  const local = new Date(noon.toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));
+  const utc = new Date(noon.toLocaleString('en-US', { timeZone: 'UTC' }));
+  return (local - utc) / 3600000 === 2 ? '+02:00' : '+01:00';
 }
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function loadTeamMap() {
   const src = await readFile(MAP_PATH, 'utf8');
@@ -61,53 +57,15 @@ async function loadTeamMap() {
   return new Function('return ' + match[1])();
 }
 
-// ── font 1: PNFG classificació ─────────────────────────────────────────
-
-async function seedPnfg() {
-  const jar = { cookie: '' };
-  const r1 = await fetch(`${PNFG}/?accion=1&federacion=`, { headers: { 'User-Agent': UA } });
-  const jsid = (r1.headers.get('set-cookie') || '').match(/JSESSIONID=([^;]+)/)?.[1];
-  if (jsid) jar.cookie = `JSESSIONID=${jsid}`;
-  await fetch(`${PNFG}/NUserLang`, { method: 'POST', headers: { 'User-Agent': UA, ...(jar.cookie ? { Cookie: jar.cookie } : {}) } });
-  return jar;
-}
-
-async function fetchJornadaPnfg(j, jar, attempt = 1) {
-  const url = `${PNFG}/NPcd/NFG_VisClasificacion?cod_primaria=${PRIMARIA}&codjornada=${j}&codgrupo=${GROUP_ID}&codcompeticion=${COMP_ID}`;
-  const r = await fetch(url, { headers: { 'User-Agent': UA, ...(jar.cookie ? { Cookie: jar.cookie } : {}) } });
-  const buf = await r.arrayBuffer();
-  const html = new TextDecoder('iso-8859-15').decode(buf);
-  if (html.length < 2000 && attempt < 3) {
-    await sleep(1500 * attempt);
-    const fresh = await seedPnfg();
-    jar.cookie = fresh.cookie;
-    return fetchJornadaPnfg(j, jar, attempt + 1);
-  }
-  return html;
-}
+// ── font 1: PNFG classificació (client compartit amb l'API) ──────────────
 
 function parsePnfgJornada(html, rfefMap) {
-  const jm = html.match(/Jornada\s+(\d+)\s*\(([\d\-]+)\)/);
-  if (!jm) return null;
-  const jornada = parseInt(jm[1], 10);
-  const [dd, mm, yyyy] = jm[2].split('-');
-  const dateStr = `${yyyy}-${mm}-${dd}`;
-  const section = html.slice(html.indexOf(jm[0]));
-  const rowRe = /Codigo_Equipo=(\d+)"[^>]*>\s*([^<]+?)\s*<\/a>[\s\S]{0,300}?<h4[^>]*>\s*([0-9\-\s]+?)\s*<\/h4>[\s\S]{0,300}?Codigo_Equipo=(\d+)"[^>]*>\s*([^<]+?)\s*<\/a>/g;
-  const matches = [];
-  let m;
-  while ((m = rowRe.exec(section)) && matches.length < 9) {
-    const home = rfefMap[decode(m[2])];
-    const away = rfefMap[decode(m[5])];
-    if (!home || !away) continue;
-    const scoreMatch = m[3].trim().match(/^(\d+)\s*-\s*(\d+)$/);
-    matches.push({
-      home, away,
-      homeScore: scoreMatch ? +scoreMatch[1] : null,
-      awayScore: scoreMatch ? +scoreMatch[2] : null,
-    });
-  }
-  return { jornada, dateStr, matches };
+  const j = parseJornada(html);
+  if (!j) return null;
+  const matches = parseMatches(html)
+    .map(m => ({ ...m, home: rfefMap[m.home], away: rfefMap[m.away] }))
+    .filter(m => m.home && m.away);
+  return { jornada: j.number, dateStr: j.date, matches };
 }
 
 // ── font 2: PDFs horaris confirmats ────────────────────────────────────
@@ -208,17 +166,17 @@ function buildMatch(parsed, mm, standingsBadges, pdfInfo) {
     id: `j${String(parsed.jornada).padStart(2, '0')}`,
     competition: 'Segona Federació',
     matchday: parsed.jornada,
-    date: `${dateStr}T${timeStr}:00+02:00`,
+    date: `${dateStr}T${timeStr}:00${madridOffset(dateStr)}`,
     venue: isHome ? 'Estadi Municipal de Reus' : `Camp del ${isHome ? mm.away : mm.home}`,
     isHome,
     home: {
       name: mm.home,
-      shortName: SHORTS[mm.home] || mm.home.slice(0, 3).toUpperCase(),
+      shortName: mm.home,
       badge: standingsBadges[mm.home] || '/assets/badges/placeholder.svg',
     },
     away: {
       name: mm.away,
-      shortName: SHORTS[mm.away] || mm.away.slice(0, 3).toUpperCase(),
+      shortName: mm.away,
       badge: standingsBadges[mm.away] || '/assets/badges/placeholder.svg',
     },
     homeScore: mm.homeScore,
@@ -232,6 +190,8 @@ function buildMatch(parsed, mm, standingsBadges, pdfInfo) {
 function mergeMatch(existing, fresh) {
   if (!existing) return fresh;
   const out = { ...existing, ...fresh };
+  // Sense horari confirmat pel PDF, conserva l'hora que ja teníem si el dia és el mateix
+  if (!fresh.horariConfirmat && existing.date?.slice(0, 10) === fresh.date.slice(0, 10)) out.date = existing.date;
   // Preserva venue no genèric
   if (existing.venue && !existing.venue.startsWith('Camp del ') && !fresh.venue.startsWith('Estadi Municipal')) {
     out.venue = existing.venue;
@@ -279,12 +239,15 @@ async function main() {
   }
 
   // Font 1: PNFG classificació
-  const jar = await seedPnfg();
+  const jar = {};
+  // La RFEF talla després de ~70 peticions seguides: només demanem fins a la jornada en curs.
+  const currentHtml = await fetchClasificacion(null, jar);
+  const current = parseJornada(currentHtml)?.number ?? TOTAL_JORNADES;
   const updated = [];
   let fetched = 0, failed = 0;
-  for (let j = 1; j <= TOTAL_JORNADES; j++) {
+  for (let j = 1; j <= current; j++) {
     try {
-      const html = await fetchJornadaPnfg(j, jar);
+      const html = await fetchClasificacion(j, jar);
       const parsed = parsePnfgJornada(html, rfefMap);
       if (!parsed) { failed++; continue; }
       fetched++;
@@ -292,11 +255,22 @@ async function main() {
         const built = buildMatch(parsed, mm, standingsBadges, pdfInfoByJornada[j]);
         if (built) updated.push(mergeMatch(existingByRound[built.matchday], built));
       }
-      await sleep(400);
+      await sleep(1500);
     } catch (err) {
       console.error(`J${j} error:`, err.message);
       failed++;
     }
+  }
+
+  // Classificació actual (jornada en curs) → standings.json, conservant escuts locals
+  const liveStand = parseStandings(currentHtml);
+  if (liveStand.length && !dry) {
+    const next = liveStand.map(r => {
+      const team = rfefMap[r.team] || r.team;
+      return { ...r, team, isSelf: team === SELF, badge: standingsBadges[team] || '/assets/badges/placeholder.svg' };
+    });
+    await writeFile(STANDINGS_PATH, JSON.stringify(next, null, 2) + '\n');
+    console.log(`standings.json: ${next.length} equips`);
   }
 
   // Rescata jornades on PNFG ha fallat però tenim entrada prèvia
@@ -306,7 +280,7 @@ async function main() {
       const info = pdfInfoByJornada[m.matchday];
       if (info) {
         const time = info.time || m.date.slice(11, 16);
-        updated.push({ ...m, date: `${info.date}T${time}:00+02:00`, horariConfirmat: !!info.time });
+        updated.push({ ...m, date: `${info.date}T${time}:00${madridOffset(info.date)}`, horariConfirmat: !!info.time });
       } else {
         updated.push(m);
       }

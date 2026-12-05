@@ -18,7 +18,7 @@ export default function NextMatch({ match }) {
     <article className={styles.card}>
       <header className={styles.head}>
         <Badge variant="primary">{match.competition}</Badge>
-        <Badge variant="dark">Jornada {match.matchday}</Badge>
+        <Badge variant="dark">{match.round ?? `Jornada ${match.matchday}`}</Badge>
         <Badge variant="accent">{match.isHome ? 'A casa' : 'A fora'}</Badge>
       </header>
 

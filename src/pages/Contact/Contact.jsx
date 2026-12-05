@@ -37,7 +37,7 @@ export default function Contact() {
           </ul>
         </section>
 
-        <form className={styles.form} onSubmit={e => e.preventDefault()}>
+        <form className={styles.form} onSubmit={sendByMail}>
           <SectionHeader eyebrow="Escriu-nos" title="Formulari de contacte" />
           <label className={styles.field}>
             <span>Nom</span>
@@ -56,9 +56,19 @@ export default function Contact() {
             <textarea name="message" rows="5" required />
           </label>
           <button type="submit" className={styles.submit}>Envia</button>
-          <p className={styles.hint}>Aquest formulari és una demostració. Cap dada s'envia enlloc.</p>
+          <p className={styles.hint}>S'obrirà el teu programa de correu amb el missatge preparat per a info@reusfcreddis.cat.</p>
         </form>
       </div>
     </main>
   );
+}
+
+// Sense servidor de correu propi: obre el client de correu de l'usuari amb el missatge ja escrit.
+function sendByMail(e) {
+  e.preventDefault();
+  const f = new FormData(e.currentTarget);
+  const body = `${f.get('message')}
+
+— ${f.get('name')} <${f.get('email')}>`;
+  window.location.href = `mailto:info@reusfcreddis.cat?subject=${encodeURIComponent(f.get('subject'))}&body=${encodeURIComponent(body)}`;
 }

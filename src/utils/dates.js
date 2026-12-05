@@ -29,9 +29,9 @@ export function diffParts(targetIso, nowMs = Date.now()) {
   };
 }
 
-export function resultOutcome(match, selfShortName = 'RFCR') {
+export function resultOutcome(match) {
   if (match.status !== 'played') return null;
-  const selfIsHome = match.home.shortName === selfShortName;
+  const selfIsHome = match.isHome;
   const selfScore = selfIsHome ? match.homeScore : match.awayScore;
   const rivalScore = selfIsHome ? match.awayScore : match.homeScore;
   if (selfScore > rivalScore) return 'win';

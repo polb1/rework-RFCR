@@ -21,7 +21,7 @@ export default function RecentForm({ matches, count = 5, label = 'Últims partit
           const o = resultOutcome(m);
           if (!o) return null;
           return (
-            <li key={m.id} className={`${styles.pill} ${CLASS[o]}`} title={`J${m.matchday} · ${m.home.shortName} ${m.homeScore}-${m.awayScore} ${m.away.shortName}`}>
+            <li key={m.id} className={`${styles.pill} ${CLASS[o]}`} title={`${m.round ?? `J${m.matchday}`} · ${m.home.shortName} ${m.homeScore}-${m.awayScore} ${m.away.shortName}`}>
               {LABEL[o]}
             </li>
           );
