@@ -1,5 +1,28 @@
 [
   {
+    "id": "copa-r1",
+    "competition": "Copa del Rei",
+    "round": "Copa · 1a ronda",
+    "matchday": null,
+    "date": "2026-11-18T19:30:00+01:00",
+    "venue": "Estadi Municipal de Reus",
+    "isHome": true,
+    "home": {
+      "name": "Reus FC Reddis",
+      "shortName": "Reus FC Reddis",
+      "badge": "/assets/badges/rfcr.webp"
+    },
+    "away": {
+      "name": "Barakaldo CF",
+      "shortName": "Barakaldo CF",
+      "badge": "/assets/badges/placeholder.svg"
+    },
+    "homeScore": 1,
+    "awayScore": 1,
+    "status": "played",
+    "note": "Classificat als penals (4-3) després de la pròrroga. Gol: Alya Camara (65')."
+  },
+  {
     "id": "j01",
     "competition": "Segona Federació",
     "matchday": 1,
@@ -534,51 +557,5 @@
     "homeScore": null,
     "awayScore": null,
     "status": "scheduled"
-  },
-  {
-    "id": "copa-r1",
-    "competition": "Copa del Rei",
-    "round": "Copa · 1a ronda",
-    "matchday": null,
-    "date": "2026-11-18T19:30:00+01:00",
-    "venue": "Estadi Municipal de Reus",
-    "isHome": true,
-    "home": {
-      "name": "Reus FC Reddis",
-      "shortName": "Reus FC Reddis",
-      "badge": "/assets/badges/rfcr.webp"
-    },
-    "away": {
-      "name": "Barakaldo CF",
-      "shortName": "Barakaldo CF",
-      "badge": "/assets/badges/placeholder.svg"
-    },
-    "homeScore": 1,
-    "awayScore": 1,
-    "status": "played",
-    "note": "Classificat als penals (4-3) després de la pròrroga. Gol: Alya Camara (65')."
-  },
-  {
-    "id": "copa-r2",
-    "competition": "Copa del Rei",
-    "round": "Copa · 2a ronda",
-    "matchday": null,
-    "date": "2026-12-01T18:00:00+01:00",
-    "venue": "Estadi Municipal de Reus",
-    "isHome": true,
-    "home": {
-      "name": "Reus FC Reddis",
-      "shortName": "Reus FC Reddis",
-      "badge": "/assets/badges/rfcr.webp"
-    },
-    "away": {
-      "name": "Racing de Santander",
-      "shortName": "Racing de Santander",
-      "badge": "/assets/badges/placeholder.svg"
-    },
-    "homeScore": 3,
-    "awayScore": 1,
-    "status": "played",
-    "note": "Gols: Ricardo Vaz (23', 28' p.) i Andy Alarcón (55'). Classificat per a setzens."
   }
 ]
